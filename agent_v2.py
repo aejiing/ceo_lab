@@ -80,7 +80,7 @@ def check_answer(state, reviewer):
     judgment  = ask_json(
         reviewer,
         "답변의 모든 사실과 출처가 "
-        "도구 결과로 뒷받침되면 suported=true. "
+        "도구 결과로 뒷받침되면 supported=true. "
         "근거가 없는 항목을 확인 불가라고 "
         "밝힌 것은 올바른 답변입니다. "
         "틀린 부분이 있으면 supported=false로 하고 "

@@ -93,7 +93,9 @@ def build_search_tool(review, directory=DOCUMENTS):
 
         # TODO(Q4): build_search_graph(retrieve, review)를 만들고 invoke 결과의 result를 JSON으로 반환한다.
         # 입력 상태는 original=query, query=query, rewrites=0이다.
-        raise NotImplementedError("Q4 구현 필요")
+        graph = build_search_graph(retrieve, review)
+        state = graph.invoke({"original":query, "query":query, "rewrites":0})
+        return json.dumps(state["result"],ensure_ascii=False)
 
     index = ranker = None
     lock = threading.Lock()

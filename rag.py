@@ -20,8 +20,17 @@ RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
 def load_chunks(directory=DOCUMENTS):
     """PDF 페이지를 청크로 나누고 출처·페이지·청크 ID를 붙인다."""
     # TODO(Q1): PDF를 페이지별로 읽고 청크를 나눈 뒤 source, page, chunk_id를 채운다.
-    raise NotImplementedError('Q1 구현 필요')
-
+    splitter = RecursiveCharacterTextSplitter(chunk_size=500,chunk_overlap=50)
+    chunks = []
+    for path in sorted(directory.glob("*.pdf")):
+        pages = PyPDFLoader(str(path)).load()
+        docs = splitter.split_documents(pages)
+        for i, doc in enumerate(docs):
+            doc.metadata["source"] = path.name
+            doc.metadata["page"] = doc.metadata["page"] +1
+            doc.metadata["chunk_id"] = f"{path.name}-{i}"
+        chunks.extend(docs)
+    return chunks
 
 def build_index(directory=DOCUMENTS, embeddings=None):
     chunks = load_chunks(directory)

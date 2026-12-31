@@ -46,7 +46,15 @@ def build_index(directory=DOCUMENTS, embeddings=None):
 def hybrid_search(query, vector, keyword):
     """두 순위를 역순위 점수로 합치고 청크 ID 기준 중복을 제거한다."""
     # TODO(Q2): 두 검색기의 결과를 청크 ID로 합치고 순위 점수가 높은 후보를 정렬한다.
-    raise NotImplementedError('Q2 구현 필요')
+    scores = {}
+    docs = {}
+    for retriever in (vector, keyword):
+        for rank, doc in enumerate(retriever.invoke(query),start=1):
+            chunk_id = doc.metadata["chunk_id"]
+            scores[chunk_id] = scores.get(chunk_id, 0) +1 / (60 + rank)
+            docs[chunk_id] = doc
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    return [docs[chunk_id] for chunk_id in ranked]
 
 
 def rerank(query, candidates, ranker, limit=3):

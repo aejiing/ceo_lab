@@ -60,7 +60,17 @@ def hybrid_search(query, vector, keyword):
 def rerank(query, candidates, ranker, limit=3):
     """Cross-Encoder 점수로 재정렬하고 근거와 출처를 반환한다."""
     # TODO(Q3): 질문·청크 쌍을 점수화하고 text, source, page가 담긴 상위 근거를 반환한다.
-    raise NotImplementedError('Q3 구현 필요')
+    pairs = [(query, doc.page_content) for doc in candidates]
+    scores = ranker.score(pairs)
+    ranked = sorted(zip(scores,candidates), key=lambda item: item[0], reverse=True)
+    return [
+        {
+            "text": doc.page_content,
+            "source": doc.metadata["source"],
+            "page": doc.metadata["page"],
+        }
+        for score, doc in ranked[:limit]
+    ]
 
 
 

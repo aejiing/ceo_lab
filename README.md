@@ -1,73 +1,44 @@
-# CEO LAB V1 - 회사 예산·업무 관리 Agent
+# CEO LAB [V2] RAG Agent
 
-자연어로 요청하면 회사 예산을 조회하고, 예상 잔액을 계산하고, 업무를 등록해 주는 LangGraph 기반 Tool Agent입니다.
+시장조사에 250만 원을 쓰면 50만 원이 남습니다. 예산 정책에서 사전 검토 기준을 찾습니다.
 
-## 주요 기능
+## 실습 순서
 
-| 도구 | 하는 일 | 데이터 변경 |
-|---|---|---|
-| `get_company_budget` | 회사 이름과 가용 예산 조회 | 없음 |
-| `calculate_budget` | 예상 비용을 뺀 잔액과 집행 가능 여부 계산 | 없음 |
-| `create_task` | 새 업무를 `TODO` 상태로 등록 | 업무 1건 추가 |
+| 단계 | 과제 | 관련 파일 |
+| --- | --- | --- |
+| Q1 | PDF를 페이지별로 나누고 색인 만들기 | rag.py |
+| Q2 | 벡터 검색과 키워드 검색 결과 합치기 | rag.py |
+| Q3 | 질문과 관련성이 높은 청크 고르기 | rag.py |
+| Q4 | 요청에 맞게 도구 선택하기 | agent_v2.py, rag.py |
+| Q5 | 검색 결과와 답변의 근거 확인하기 | agent_v2.py, search_flow.py |
+| Q6 | [V2] 테스트 및 제출 | EVALUATION.md |
 
-없는 회사는 `NOT_FOUND`, 잘못된 금액·제목·우선순위는 `INVALID_INPUT`을 반환하고 데이터를 바꾸지 않습니다.
+## 설치와 실행
 
-## 사용 예시
+V1 저장소에서 `v2` 브랜치를 만들고 키트 안의 파일을 기존 프로젝트 폴더에 복사하세요. 이전 버전의 `README.md`와 `EVALUATION.md`는 이름을 바꿔 보관하세요.
 
-```text
-요청> COMP-001 예산 알려줘
-회사의 이름은 "가상 교육 스타트업"이며, 가용 예산은 3,000,000원입니다.
-
-요청> COMP-001에서 3500000원 쓰면 얼마 남아?
-COMP-001에서 3,500,000원을 쓰면 남는 예산은 -500,000원입니다. 즉, 예산이 부족하여 집행이 불가능합니다.
-
-요청> COMP-001에 시장조사 업무를 HIGH로 등록해줘
-시장조사 업무가 COMP-001에 HIGH 우선순위로 등록되었습니다. (업무 ID: TASK-002)
-```
-
-## 동작 구조
-
-```text
-START → model → (도구 요청 있음) → tools → model
-              → (도구 요청 없음) → END
-```
-
-1. `model`: 요청을 읽고 어떤 도구를 쓸지 판단합니다.
-2. `tools`: 모델이 요청한 도구를 실행합니다.
-3. 실행 결과를 받은 `model`이 최종 답변을 작성합니다.
-
-## 실행 방법
-
-Python 3.14, Windows PowerShell 기준입니다.
+가상환경을 활성화한 뒤 아래 명령으로 패키지를 설치하세요. 기존 `.env`를 그대로 사용하세요. 파일이 없다면 프로젝트 최상위 폴더에 `.env.example`을 복사해 `.env`를 만들고 `OPENAI_API_KEY=` 뒤에 발급받은 키를 입력하세요.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+python -m pip install -r requirements-v2.txt
 ```
 
-`.env`의 `OPENAI_API_KEY=` 뒤에 OpenAI API 키를 입력한 뒤 실행합니다.
+문서 검색을 처음 실행할 때 PDF를 읽어 메모리에 Chroma 인덱스를 만들고 CPU용 리랭커(`BAAI/bge-reranker-v2-m3`)를 내려받습니다. 대화와 검증에는 `gpt-6-luna`, 임베딩에는 `text-embedding-3-small`을 사용합니다.
 
-```powershell
-python storage.py   # 초기 데이터로 복원
-python main.py      # Agent 실행 (빈 줄을 입력하면 종료)
-```
+V1을 끝내지 못했다면 제출 후 제공된 기준 답안에서 시작하세요.
 
-## 파일 구성
+TODO를 완성한 뒤 `python run_v2.py`를 실행하세요.
 
-| 파일 | 내용 |
-|---|---|
-| `tools.py` | 도구 함수 3개 (직접 구현) |
-| `agent.py` | LangGraph 그래프 (직접 구현) |
-| `main.py`, `storage.py` | 실행 화면, 데이터 저장 (수업 제공) |
-| `data/initial.json` | 초기 데이터 (수업 제공) |
-| `EVALUATION.md` | 평가 사례와 도구 명세 (수업 제공) |
+## 구현 기준
 
-## 테스트 결과
+**Q1**　PDF를 한 페이지씩 읽고 검색할 단위인 청크로 나누세요. 각 청크에 파일명(`source`), 1부터 시작하는 페이지 번호(`page`), 고유 ID(`chunk_id`)를 기록하고 Chroma와 BM25에 같은 청크를 등록하세요.
 
-평가 사례 8건(정상 5건, 오류 3건)을 함수 호출과 자연어 요청으로 확인했고 모두 통과했습니다.
+**Q2**　두 검색 결과를 `chunk_id`별로 묶으세요. 각 검색 순위를 점수로 환산한 뒤 같은 청크의 점수를 더해 높은 순으로 정렬하세요.
 
-## 사용 기술
+**Q3**　질문과 각 청크의 본문을 한 쌍으로 묶어 CPU에서 Cross-Encoder 점수를 계산하세요. 점수가 높은 순서대로 최대 `limit`개를 선택하세요.
 
-Python, LangGraph, LangChain, OpenAI `gpt-4o-mini`
+**Q4**　`bind_tools`로 V1 도구와 문서 검색 도구를 연결하고 병렬 호출을 끄세요. 도구를 실행한 뒤 모델에 결과를 전달하세요. 문서를 검색했다면 답변 초안을 검증하고, 그 외에는 최종 답변으로 종료하세요.
+
+**Q5**　검색 근거가 부족하면 새 검색어로 한 번만 더 검색하세요. 검색어가 같거나 두 번째 검색도 실패하면 중단하세요. 답변의 내용과 출처를 검사하고, 오류가 있으면 기존 검색 결과만으로 한 번 수정하세요. 다시 검증에 실패하면 `unverified`로 종료하세요.
+
+`EVALUATION.md`의 사례를 확인한 뒤 `v2` 브랜치에서 PR을 제출하세요.
